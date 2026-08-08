@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Enter what you made this week and see exactly how much goes to each of your accounts.">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1a19" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Paycheck Splitter</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f4f4f2;
+    --surface-1: #fcfcfb;
+    --surface-2: #eeeeeb;
+    --border:    #dcdcd6;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #78776f;
+    --accent:    #1f4e79;
+
+    --s-roth:  #2a78d6;
+    --s-vang:  #eb6834;
+    --s-td:    #1baf7a;
+    --s-hysa:  #eda100;
+    --s-play:  #e87ba4;
+    --s-spend: #9a9a92;
+
+    --good: #1e7a4d;
+    --warn: #a8620a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-0: #121211;
+      --surface-1: #1a1a19;
+      --surface-2: #242422;
+      --border:    #38382f;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #96958b;
+      --accent:    #7fb2e8;
+
+      --s-roth:  #3987e5;
+      --s-vang:  #d95926;
+      --s-td:    #199e70;
+      --s-hysa:  #c98500;
+      --s-play:  #d55181;
+      --s-spend: #7c7c74;
+
+      --good: #4bbd85;
+      --warn: #e0a33c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-0: #121211;
+    --surface-1: #1a1a19;
+    --surface-2: #242422;
+    --border:    #38382f;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #96958b;
+    --accent:    #7fb2e8;
+    --s-roth:  #3987e5;
+    --s-vang:  #d95926;
+    --s-td:    #199e70;
+    --s-hysa:  #c98500;
+    --s-play:  #d55181;
+    --s-spend: #7c7c74;
+    --good: #4bbd85;
+    --warn: #e0a33c;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0 0 48px;
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+  header {
+    padding: 26px 0 18px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  h1 { font-size: 21px; margin: 0 0 4px; letter-spacing: -0.2px; }
+  .sub { color: var(--text-secondary); font-size: 13.5px; margin: 0; }
+
+  .hdrbtns { display: flex; gap: 8px; flex: none; }
+  #installBtn {
+    background: var(--accent); color: var(--surface-1);
+    border: 1px solid var(--accent); border-radius: 8px;
+    padding: 7px 13px; font-size: 12.5px; font-weight: 650; cursor: pointer;
+  }
+  #installBtn:hover { filter: brightness(1.1); }
+  #installBtn[hidden] { display: none; }
+  #themeBtn {
+    flex: none; background: var(--surface-1); color: var(--text-secondary);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 11px; font-size: 12.5px; cursor: pointer;
+  }
+  #themeBtn:hover { background: var(--surface-2); }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+
+  label.field { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; }
+
+  .inputrow { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+  .moneybox {
+    position: relative; flex: 1 1 190px; min-width: 170px;
+  }
+  .moneybox span {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 24px; color: var(--text-muted); pointer-events: none;
+  }
+  #income {
+    width: 100%; padding: 12px 12px 12px 34px;
+    font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums;
+    background: var(--surface-2); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 10px;
+  }
+  #income:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick button {
+    background: var(--surface-2); color: var(--text-secondary);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 0 14px; font-size: 14px; cursor: pointer; font-variant-numeric: tabular-nums;
+  }
+  .quick button:hover { border-color: var(--accent); color: var(--text-primary); }
+
+  /* stacked bar */
+  .barwrap { margin: 20px 0 6px; }
+  .bar { display: flex; width: 100%; height: 30px; gap: 2px; }
+  .seg {
+    height: 100%; position: relative; cursor: default;
+    transition: filter .12s ease;
+  }
+  .seg:first-child { border-radius: 4px 0 0 4px; }
+  .seg:last-child  { border-radius: 0 4px 4px 0; }
+  .seg:hover { filter: brightness(1.12); }
+  .barnote { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+  /* rows */
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th {
+    text-align: right; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--text-muted); font-weight: 600; padding: 0 0 8px; border-bottom: 1px solid var(--border);
+  }
+  th:first-child { text-align: left; }
+  td { padding: 11px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+  td.amt, td.pct { text-align: right; }
+  td.amt { font-weight: 650; font-size: 16px; }
+  td.pct { color: var(--text-secondary); width: 74px; }
+  tr.total td { font-weight: 700; border-bottom: none; }
+  .name { display: flex; align-items: center; gap: 9px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  .sublabel { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 400; }
+
+  .callout {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--surface-2); border-radius: 9px; padding: 12px 14px;
+    font-size: 13.5px; color: var(--text-secondary); margin-top: 16px;
+  }
+  .callout b { color: var(--text-primary); }
+  .pill {
+    flex: none; font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    padding: 3px 8px; border-radius: 20px; text-transform: uppercase;
+  }
+  .pill.ok   { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+  .pill.over { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+
+  details { margin-bottom: 16px; }
+  summary {
+    cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-secondary);
+    padding: 13px 16px; background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 12px; list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: " ▾"; color: var(--text-muted); }
+  details[open] summary { border-radius: 12px 12px 0 0; border-bottom: none; }
+  details[open] summary::after { content: " ▴"; }
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border); border-top: none;
+    border-radius: 0 0 12px 12px; padding: 4px 18px 18px;
+  }
+
+  .slider { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+  .slider .lab { flex: 1 1 auto; font-size: 13.5px; display: flex; align-items: center; gap: 9px; }
+  .slider input[type=range] { flex: 0 0 132px; accent-color: var(--accent); }
+  .slider .val {
+    flex: none; width: 52px; text-align: right; font-variant-numeric: tabular-nums;
+    font-weight: 650; font-size: 14px;
+  }
+  .totline {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 13.5px; font-weight: 650;
+  }
+  .minibtn {
+    background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
+    border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .minibtn:hover { border-color: var(--accent); color: var(--text-primary); }
+
+  .foot { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-top: 4px; }
+  h2 { font-size: 14px; margin: 0 0 12px; letter-spacing: .2px; }
+
+  #tip {
+    position: fixed; pointer-events: none; opacity: 0; transition: opacity .1s;
+    background: var(--text-primary); color: var(--surface-1);
+    padding: 7px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
+    z-index: 50; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 520px) {
+    .slider input[type=range] { flex: 0 0 96px; }
+    td.amt { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Paycheck Splitter</h1>
+      <p class="sub">Type what you made this week — everything below updates instantly.</p>
+    </div>
+    <div class="hdrbtns">
+      <button id="installBtn" type="button" hidden>Install app</button>
+      <button id="themeBtn" type="button">Dark</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <label class="field" for="income">What did you make this week?</label>
+    <div class="inputrow">
+      <div class="moneybox">
+        <span>$</span>
+        <input id="income" type="number" min="0" step="1" value="325" inputmode="decimal">
+      </div>
+      <div class="quick">
+        <button type="button" data-set="250">$250</button>
+        <button type="button" data-set="325">$325</button>
+        <button type="button" data-set="400">$400</button>
+      </div>
+    </div>
+
+    <div class="barwrap">
+      <div class="bar" id="bar"></div>
+      <div class="barnote" id="barnote"></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Where it goes</th><th>Amount</th><th>% of pay</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+      <tfoot id="foot"></tfoot>
+    </table>
+
+    <div class="callout" id="rothcheck"></div>
+  </div>
+
+  <details>
+    <summary>Adjust the percentages</summary>
+    <div class="panel">
+      <h2 style="margin-top:16px">Spending</h2>
+      <div class="slider">
+        <div class="lab">Target share of income</div>
+        <input type="range" id="spendPct" min="0" max="60" step="1" value="30">
+        <div class="val" id="spendPctV">30%</div>
+      </div>
+      <div class="slider">
+        <div class="lab">Hard cap — never spend more than</div>
+        <input type="range" id="cap" min="0" max="200" step="5" value="80">
+        <div class="val" id="capV">$80</div>
+      </div>
+
+      <h2 style="margin-top:22px">Split of what's left</h2>
+      <div id="sliders"></div>
+      <div class="totline">
+        <span id="totLabel"></span>
+        <button class="minibtn" type="button" id="fixBtn">Rebalance to 100%</button>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Spending breakdown &amp; yearly pace</summary>
+    <div class="panel">
+      <h2 style="margin-top:16px">The spending money, split up</h2>
+      <table>
+        <thead><tr><th>Category</th><th>Amount</th><th>% of pay</th></tr></thead>
+        <tbody id="spendRows"></tbody>
+      </table>
+      <h2 style="margin-top:26px">If every week looked like this</h2>
+      <table>
+        <thead><tr><th>Account</th><th>Per year</th><th>% of pay</th></tr></thead>
+        <tbody id="yearRows"></tbody>
+      </table>
+      <p class="foot" style="margin-top:14px">Yearly figures are just this week × 52. They ignore market gains and the fact that your pay moves around, so treat them as pace, not prophecy.</p>
+    </div>
+  </details>
+
+  <p class="foot">
+    Educational only — I'm not a financial advisor. The $7,500 Roth IRA cap is the IRS limit for 2026 for anyone under 50.
+    The Vanguard account is custodial, so a parent or guardian controls it until you reach the age of majority in your state.
+  </p>
+
+</div>
+<div id="tip"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ACCOUNTS = [
+    { key: "roth", name: "Roth IRA",            sub: "Robinhood · VOO, VT, VTI", pct: 45, color: "var(--s-roth)" },
+    { key: "vang", name: "Vanguard custodial",  sub: "the “Jr” account · VOO",  pct: 20, color: "var(--s-vang)" },
+    { key: "td",   name: "TD savings",          sub: "3.35% APY · emergency fund", pct: 20, color: "var(--s-td)" },
+    { key: "hysa", name: "Other high-yield savings", sub: "second cash account", pct: 5,  color: "var(--s-hysa)" },
+    { key: "play", name: "Robinhood play money", sub: "tech picks · fun account", pct: 10, color: "var(--s-play)" }
+  ];
+  var SPEND = [
+    { name: "Gas",       pct: 45 },
+    { name: "Food",      pct: 35 },
+    { name: "Going out", pct: 20 }
+  ];
+  var ROTH_LIMIT = 7500;
+
+  var state = { income: 325, spendPct: 30, cap: 80 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var money = function (n) {
+    return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  var money0 = function (n) {
+    return "$" + Math.round(n).toLocaleString("en-US");
+  };
+  var pctTxt = function (n) { return (Math.round(n * 10) / 10).toFixed(1) + "%"; };
+
+  function compute() {
+    var income = Math.max(0, state.income || 0);
+    var spending = Math.min(income * (state.spendPct / 100), state.cap);
+    if (spending > income) spending = income;
+    var left = income - spending;
+    var totalPct = ACCOUNTS.reduce(function (s, a) { return s + a.pct; }, 0);
+    var parts = ACCOUNTS.map(function (a) {
+      var share = totalPct > 0 ? a.pct / totalPct : 0;
+      return { acct: a, amount: left * share };
+    });
+    return { income: income, spending: spending, left: left, parts: parts, totalPct: totalPct };
+  }
+
+  // ---- tooltip -------------------------------------------------------
+  var tip = $("tip");
+  function showTip(e, text) {
+    tip.textContent = text;
+    tip.style.opacity = "1";
+    var x = e.clientX, y = e.clientY;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    x = Math.min(Math.max(x - w / 2, 8), window.innerWidth - w - 8);
+    y = y - h - 12;
+    if (y < 8) y = e.clientY + 16;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  function hideTip() { tip.style.opacity = "0"; }
+
+  // ---- render --------------------------------------------------------
+  function render() {
+    var d = compute();
+    var inc = d.income || 1;
+
+    // stacked bar
+    var bar = $("bar");
+    bar.innerHTML = "";
+    var segs = [{ label: "Spending", amount: d.spending, color: "var(--s-spend)" }]
+      .concat(d.parts.map(function (p) {
+        return { label: p.acct.name, amount: p.amount, color: p.acct.color };
+      }));
+    segs.forEach(function (s) {
+      if (s.amount <= 0) return;
+      var el = document.createElement("div");
+      el.className = "seg";
+      el.style.background = s.color;
+      el.style.flex = s.amount + " 0 0";
+      var txt = s.label + " · " + money(s.amount) + " · " + pctTxt(s.amount / inc * 100);
+      el.addEventListener("mousemove", function (e) { showTip(e, txt); });
+      el.addEventListener("mouseleave", hideTip);
+      bar.appendChild(el);
+    });
+    $("barnote").textContent = d.income > 0
+      ? "Hover any block for its share. Spending is " + pctTxt(d.spending / inc * 100)
+        + " of this paycheck; the other " + pctTxt(d.left / inc * 100) + " is going into your accounts."
+      : "Enter what you made to see the split.";
+
+    // rows
+    var rows = $("rows");
+    rows.innerHTML = "";
+    function addRow(tbody, color, name, sub, amount, pct, cls) {
+      var tr = document.createElement("tr");
+      if (cls) tr.className = cls;
+      var td1 = document.createElement("td");
+      var wrap = document.createElement("div");
+      wrap.className = "name";
+      if (color) {
+        var dot = document.createElement("i");
+        dot.className = "dot";
+        dot.style.background = color;
+        wrap.appendChild(dot);
+      }
+      var txt = document.createElement("div");
+      var strong = document.createElement("strong");
+      strong.textContent = name;
+      strong.style.fontWeight = "600";
+      txt.appendChild(strong);
+      if (sub) {
+        var s = document.createElement("span");
+        s.className = "sublabel";
+        s.textContent = sub;
+        txt.appendChild(s);
+      }
+      wrap.appendChild(txt);
+      td1.appendChild(wrap);
+      var td2 = document.createElement("td");
+      td2.className = "amt";
+      td2.textContent = money(amount);
+      var td3 = document.createElement("td");
+      td3.className = "pct";
+      td3.textContent = pctTxt(pct);
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tbody.appendChild(tr);
+    }
+
+    addRow(rows, "var(--s-spend)", "Spending", "gas, food, going out", d.spending, d.spending / inc * 100);
+    d.parts.forEach(function (p) {
+      addRow(rows, p.acct.color, p.acct.name, p.acct.sub, p.amount, p.amount / inc * 100);
+    });
+
+    var foot = $("foot");
+    foot.innerHTML = "";
+    addRow(foot, null, "Total", null, d.income, d.income > 0 ? 100 : 0, "total");
+
+    // roth check
+    var roth = d.parts[0].amount;
+    var annual = roth * 52;
+    var box = $("rothcheck");
+    box.innerHTML = "";
+    var pill = document.createElement("span");
+    pill.className = "pill " + (annual <= ROTH_LIMIT ? "ok" : "over");
+    pill.textContent = annual <= ROTH_LIMIT ? "On pace" : "Over cap";
+    var msg = document.createElement("div");
+    if (annual <= ROTH_LIMIT) {
+      msg.innerHTML = "At this pace you'd put <b>" + money0(annual) + "</b> into the Roth over a year — under the "
+        + money0(ROTH_LIMIT) + " limit for 2026, with " + money0(ROTH_LIMIT - annual) + " of room to spare.";
+    } else {
+      msg.innerHTML = "At this pace you'd put <b>" + money0(annual) + "</b> into the Roth over a year, which is "
+        + money0(annual - ROTH_LIMIT) + " past the " + money0(ROTH_LIMIT)
+        + " limit for 2026. Fine for one big week — just don't run it all year.";
+    }
+    box.appendChild(pill);
+    box.appendChild(msg);
+
+    // spending breakdown
+    var sr = $("spendRows");
+    sr.innerHTML = "";
+    var spendTotal = SPEND.reduce(function (s, x) { return s + x.pct; }, 0) || 1;
+    SPEND.forEach(function (c) {
+      var amt = d.spending * (c.pct / spendTotal);
+      addRow(sr, null, c.name, c.pct + "% of the spending money", amt, amt / inc * 100);
+    });
+
+    // yearly
+    var yr = $("yearRows");
+    yr.innerHTML = "";
+    d.parts.forEach(function (p) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td><div class='name'><i class='dot' style='background:" + p.acct.color
+        + "'></i><strong style='font-weight:600'>" + p.acct.name + "</strong></div></td>"
+        + "<td class='amt'>" + money0(p.amount * 52) + "</td>"
+        + "<td class='pct'>" + pctTxt(p.amount / inc * 100) + "</td>";
+      yr.appendChild(tr);
+    });
+
+    // slider total
+    var tot = d.totalPct;
+    $("totLabel").innerHTML = "Total: <span style='color:" + (tot === 100 ? "var(--good)" : "var(--warn)")
+      + "'>" + tot + "%</span>" + (tot === 100 ? "" : " — amounts are scaled to fit until this reads 100%");
+  }
+
+  // ---- controls ------------------------------------------------------
+  $("income").addEventListener("input", function () {
+    state.income = parseFloat(this.value);
+    if (isNaN(state.income)) state.income = 0;
+    render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".quick button"), function (b) {
+    b.addEventListener("click", function () {
+      state.income = parseFloat(b.dataset.set);
+      $("income").value = state.income;
+      render();
+    });
+  });
+  $("spendPct").addEventListener("input", function () {
+    state.spendPct = parseInt(this.value, 10);
+    $("spendPctV").textContent = state.spendPct + "%";
+    render();
+  });
+  $("cap").addEventListener("input", function () {
+    state.cap = parseInt(this.value, 10);
+    $("capV").textContent = "$" + state.cap;
+    render();
+  });
+
+  var sl = $("sliders");
+  ACCOUNTS.forEach(function (a) {
+    var row = document.createElement("div");
+    row.className = "slider";
+    row.innerHTML = "<div class='lab'><i class='dot' style='background:" + a.color + "'></i>" + a.name + "</div>";
+    var input = document.createElement("input");
+    input.type = "range"; input.min = "0"; input.max = "100"; input.step = "5"; input.value = a.pct;
+    var val = document.createElement("div");
+    val.className = "val";
+    val.textContent = a.pct + "%";
+    input.addEventListener("input", function () {
+      a.pct = parseInt(this.value, 10);
+      val.textContent = a.pct + "%";
+      render();
+    });
+    a._input = input; a._val = val;
+    row.appendChild(input); row.appendChild(val);
+    sl.appendChild(row);
+  });
+
+  $("fixBtn").addEventListener("click", function () {
+    var tot = ACCOUNTS.reduce(function (s, a) { return s + a.pct; }, 0);
+    if (tot === 0) return;
+    var running = 0;
+    ACCOUNTS.forEach(function (a, i) {
+      if (i === ACCOUNTS.length - 1) { a.pct = 100 - running; }
+      else { a.pct = Math.round(a.pct / tot * 100); running += a.pct; }
+      a._input.value = a.pct;
+      a._val.textContent = a.pct + "%";
+    });
+    render();
+  });
+
+  var btn = $("themeBtn");
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    btn.textContent = t === "dark" ? "Light" : "Dark";
+  }
+  var startDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(startDark ? "dark" : "light");
+  btn.addEventListener("click", function () {
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  // ---- installable app ----------------------------------------------
+  var deferredPrompt = null;
+  var installBtn = $("installBtn");
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener("click", function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () {
+      deferredPrompt = null;
+      installBtn.hidden = true;
+    });
+  });
+  window.addEventListener("appinstalled", function () {
+    deferredPrompt = null;
+    installBtn.hidden = true;
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
