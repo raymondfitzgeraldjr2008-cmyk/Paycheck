@@ -1,5 +1,5 @@
 /* Paycheck Splitter — offline cache */
-var CACHE = "paycheck-splitter-v1";
+var CACHE = "paycheck-splitter-v5";
 var ASSETS = [
   "./",
   "./index.html",
